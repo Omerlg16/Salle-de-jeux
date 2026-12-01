@@ -76,26 +76,60 @@ create table public.dettes (
   par uuid not null default auth.uid() references public.profils(id)
 );
 
--- Le prix d'une partie vient toujours du forfait, jamais de la saisie
-create or replace function public.prix_du_forfait() returns trigger
+-- Le prix d'une partie vient toujours du forfait, jamais de la saisie.
+-- Les heures envoyées par le téléphone (mode hors ligne) sont acceptées
+-- seulement si elles sont plausibles, sinon l'heure du serveur les remplace.
+create or replace function public.controle_partie() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'INSERT' then
     select prix into new.prix from public.forfaits where id = new.forfait_id;
-    new.debut := now(); new.cree_le := now(); new.par := auth.uid();
+    if new.prix is null then raise exception 'Forfait inconnu'; end if;
+    new.par := auth.uid(); new.cree_le := now();
+    new.annulee := false; new.refusee := false;
+    if new.debut is null or new.debut > now() + interval '5 minutes' or new.debut < now() - interval '2 days' then
+      new.debut := now();
+    end if;
   elsif public.mon_role() = 'gerant' then
     -- le gérant ne peut que terminer une partie ou demander son annulation
     if new.prix <> old.prix or new.debut <> old.debut or new.poste_id <> old.poste_id
-       or new.forfait_id <> old.forfait_id or new.annulee <> old.annulee or new.refusee <> old.refusee then
+       or new.forfait_id <> old.forfait_id or new.annulee <> old.annulee or new.refusee <> old.refusee
+       or new.par <> old.par then
       raise exception 'Modification non autorisée';
     end if;
     if old.fin is not null and new.fin is distinct from old.fin then raise exception 'Partie déjà terminée'; end if;
-    if new.fin is not null and old.fin is null then new.fin := now(); end if;
+  end if;
+  if new.fin is not null and (tg_op = 'INSERT' or old.fin is null)
+     and (new.fin < new.debut or new.fin > now() + interval '5 minutes') then
+    new.fin := now();
   end if;
   return new;
 end $$;
-create trigger parties_prix before insert or update on public.parties
-  for each row execute function public.prix_du_forfait();
+create trigger parties_controle before insert or update on public.parties
+  for each row execute function public.controle_partie();
+
+-- L'auteur d'une saisie est toujours le compte connecté
+create or replace function public.auteur() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.par := auth.uid();
+  if new.le is null or new.le > now() + interval '5 minutes' or new.le < now() - interval '2 days' then
+    new.le := now();
+  end if;
+  return new;
+end $$;
+create trigger depenses_auteur before insert on public.depenses for each row execute function public.auteur();
+create trigger caisses_auteur  before insert on public.caisses  for each row execute function public.auteur();
+create trigger dettes_auteur   before insert on public.dettes   for each row execute function public.auteur();
+
+-- Premier lancement : le premier compte inscrit devient super utilisateur
+create or replace function public.premier_admin(nom text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Non connecté'; end if;
+  if exists (select 1 from public.profils) then raise exception 'Le super utilisateur existe déjà'; end if;
+  insert into public.profils (id, nom, role) values (auth.uid(), nom, 'admin');
+end $$;
 
 -- ===== Sécurité : qui voit et fait quoi =====
 alter table public.profils enable row level security;
@@ -153,6 +187,7 @@ create policy admin on public.dettes for update using (public.mon_role() = 'admi
 grant usage on schema public to authenticated;
 grant select, insert, update on all tables in schema public to authenticated;
 grant execute on function public.mon_role() to authenticated;
+grant execute on function public.premier_admin(text) to authenticated;
 
 -- Temps réel pour l'écran "En direct"
 alter publication supabase_realtime add table public.parties, public.depenses, public.caisses, public.postes;
