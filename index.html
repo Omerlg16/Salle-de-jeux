@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Salle de Jeux</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#17191f;--mute:#6b7280;--line:#e3e5ea;--acc:#2856d6;--ok:#14804a;--bad:#c62828;--warn:#b45309;--busy:#eef3ff}
+@media (prefers-color-scheme:dark){:root{--bg:#111318;--card:#1b1e25;--ink:#eceef2;--mute:#9aa1ad;--line:#2b2f38;--acc:#6f95ff;--ok:#4cc38a;--bad:#ff6b6b;--warn:#f0a44b;--busy:#1d2742}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;flex:1}
+.who{font-size:13px;color:var(--mute)}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+nav button{white-space:nowrap}
+main{padding:16px;max-width:960px;margin:0 auto}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.dang{color:var(--bad);border-color:var(--bad)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+input,select{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.kpi .v{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:13px;color:var(--mute)}
+.poste{border-radius:14px}
+.poste.busy{background:var(--busy);border-color:var(--acc)}
+.poste.panne{opacity:.55}
+.poste h3{margin:0 0 4px;font-size:16px}
+.timer{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0}
+.late{color:var(--bad)}
+.muted{color:var(--mute);font-size:13px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.scroll{overflow-x:auto}
+.forfaits{display:grid;gap:8px;margin-top:8px}
+.forfaits button{text-align:left;display:flex;justify-content:space-between}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);width:min(440px,92vw);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.bar{height:8px;border-radius:4px;background:var(--acc)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.login{max-width:360px;margin:40px auto}
+.sync{font-size:12px}
+h2{font-size:16px;margin:4px 0 12px}
+</style>
+</head>
+<body>
+<header><h1>🎮 Salle de Jeux</h1><span class="sync" id="net"></span><span class="who" id="who"></span></header>
+<nav id="nav" hidden></nav>
+<main id="app"><div class="card login"><p class="muted">Chargement…</p></div></main>
+<dialog id="dlg"></dialog>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
